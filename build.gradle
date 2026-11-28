@@ -20,6 +20,7 @@ repositories {
 
 ext {
 	set('springCloudVersion', "2025.1.4")
+	set('springCloudAwsVersion', "4.0.0")
 }
 
 dependencies {
@@ -32,6 +33,8 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-cache'
 	implementation 'org.springframework.boot:spring-boot-starter-data-redis-reactive'
 	implementation 'com.github.ben-manes.caffeine:caffeine:3.2.4'
+	implementation 'io.awspring.cloud:spring-cloud-aws-starter-parameter-store'
+	implementation 'io.awspring.cloud:spring-cloud-aws-starter-secrets-manager'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'io.projectreactor:reactor-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -40,16 +43,43 @@ dependencies {
 dependencyManagement {
 	imports {
 		mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+		mavenBom "io.awspring.cloud:spring-cloud-aws-dependencies:${springCloudAwsVersion}"
 	}
 }
 
 tasks.named('test') {
 	useJUnitPlatform()
-	finalizedBy jacocoTestReport
+	filter {
+		excludeTestsMatching("*IntegrationTest")
+	}
+	systemProperty 'spring.profiles.active', 'test'
+}
+
+tasks.named('check') {
+	dependsOn(test, integrationTest)
+}
+
+tasks.register('integrationTest', Test) {
+	description = 'Run integration tests.'
+	group = 'verification'
+	systemProperty 'spring.profiles.active', 'test'
+
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+
+	shouldRunAfter test
+
+	useJUnitPlatform()
+
+	filter {
+		includeTestsMatching "*IntegrationTest"
+		failOnNoMatchingTests = false
+	}
 }
 
 jacocoTestReport {
-	dependsOn test
+	dependsOn test, integrationTest
+	executionData(test, integrationTest)
 	reports {
 		xml.required = true
 		html.required = true

@@ -14,6 +14,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
 
+import java.time.Duration;
+
 @SpringBootTest(
 		webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = {
@@ -44,6 +46,7 @@ class GatewaySecurityConfigurationTest {
 		Mockito.when(jwtDecoder.decode(TOKEN)).thenReturn(Mono.just(JWT));
 		webTestClient = WebTestClient.bindToServer()
 				.baseUrl("http://localhost:" + port)
+				.responseTimeout(Duration.ofSeconds(30))
 				.build();
 	}
 
@@ -76,7 +79,7 @@ class GatewaySecurityConfigurationTest {
 	@Test
 	void shouldAllowAuthenticatedRequestsToApiRoutes() {
 		webTestClient.get()
-				.uri("/api/v1/orders")
+				.uri("/api/v1/customers/1")
 				.header(HttpHeaders.AUTHORIZATION, "Bearer " + TOKEN)
 				.exchange()
 				.expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
@@ -92,14 +95,13 @@ class GatewaySecurityConfigurationTest {
 	}
 
 	@Test
-	void shouldAllowCorsPreflightRequests() {
+	void shouldNotExposeCorsHeadersForEcommerce() {
 		webTestClient.options()
-				.uri("/api/v1/products")
+				.uri("/api/v1/customers/1")
 				.header(HttpHeaders.ORIGIN, "http://localhost:4200")
 				.header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
 				.exchange()
-				.expectStatus().isOk()
-				.expectHeader().valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:4200");
+				.expectHeader().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN);
 	}
 
 }

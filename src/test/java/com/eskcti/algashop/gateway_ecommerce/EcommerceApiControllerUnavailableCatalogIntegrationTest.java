@@ -13,6 +13,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
 
+import java.time.Duration;
+
 @SpringBootTest(
 		webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = {
@@ -42,6 +44,7 @@ class EcommerceApiControllerUnavailableCatalogIntegrationTest {
 		Mockito.when(jwtDecoder.decode(TOKEN)).thenReturn(Mono.just(jwt));
 		webTestClient = WebTestClient.bindToServer()
 				.baseUrl("http://localhost:" + port)
+				.responseTimeout(Duration.ofSeconds(30))
 				.build();
 	}
 

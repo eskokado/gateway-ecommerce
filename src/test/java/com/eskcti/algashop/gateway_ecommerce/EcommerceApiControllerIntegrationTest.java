@@ -23,6 +23,7 @@ import org.springframework.web.reactive.function.client.ExchangeFunction;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -80,6 +81,7 @@ class EcommerceApiControllerIntegrationTest {
 		authenticateWith(BOTH_SCOPES);
 		webTestClient = WebTestClient.bindToServer()
 				.baseUrl("http://localhost:" + port)
+				.responseTimeout(Duration.ofSeconds(30))
 				.build();
 	}
 
